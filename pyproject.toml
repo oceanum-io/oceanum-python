@@ -42,7 +42,12 @@ dependencies = [
     "msgpack",
     "netcdf4",
     "numpy",
-    "numcodecs",
+    # numcodecs 0.16 removed blosc.cbuffer_sizes, so zarr 2 cannot import with
+    # it. zarr 2.18.7 caps it itself, but 2.18.6 does not, and a resolver
+    # that prefers the newest numcodecs (uv) picks 2.18.6 + numcodecs 0.17:
+    # load_datasource and every other lazy zarr read then fail. Capped here
+    # rather than with zarr>=2.18.7, which needs Python >= 3.11.
+    "numcodecs<0.16",
     "orjson",
     "pandas",
     "platformdirs",
