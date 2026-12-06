@@ -235,6 +235,39 @@ Uses :class:`~oceanum.datamesh.query.TimeFilter` and
     )
     result = datamesh.query(q)
 
+**Spatial interpolation for point and line features**
+
+When a feature geofilter is a point, multipoint or line, gridded data are
+interpolated onto the feature using the geofilter ``interp`` option
+(:class:`~oceanum.datamesh.query.GeoFilterInterp`): ``"linear"`` (the
+default) or ``"nearest"``::
+
+    geofilter={"type": "feature", "geom": {...}, "interp": "nearest"}
+
+On regular grids, ``"linear"`` is a bilinear interpolation from the four grid
+cells surrounding each point. Cells without a valid value (for example land)
+are dropped and the weights of the remaining cells are renormalised:
+
+- 4 valid cells: standard bilinear interpolation
+- 2 or 3 valid cells: weighted average of the valid cells
+- 1 valid cell: the value of that cell
+- 0 valid cells: NaN
+
+Cells beyond the four surrounding ones are never used, and points outside the
+grid return NaN. With a ``"trajectory"`` time filter, time is interpolated
+linearly in the same step. On unstructured meshes, ``"linear"`` uses
+barycentric weights within the enclosing triangle of a Delaunay triangulation
+of the mesh nodes; points outside the mesh, or with any missing node value,
+return NaN.
+
+Linear interpolation has no knowledge of coastlines. Valid cells on either
+side of a land feature smaller than the grid spacing are averaged together, and
+near the coast the interpolated value may not represent depth-limited
+conditions. Use a model with a resolution appropriate to the location (a global
+model is rarely suitable for nearshore points), and for comparisons such as
+satellite altimetry consider excluding points where any surrounding cell is
+invalid.
+
 **Local query caching** to avoid repeated downloads::
 
     # Cache results for 1 hour (3600 seconds)

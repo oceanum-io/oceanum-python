@@ -129,6 +129,29 @@ class GeoFilterInterp(str, Enum):
     Interpolation method for geofilter. Can be one of:
     - 'nearest': Nearest neighbor
     - 'linear': Linear interpolation
+
+    On regular grids, 'linear' is a bilinear interpolation from the four grid
+    cells surrounding each point. Cells without a valid value (e.g. land) are
+    dropped and the weights of the remaining cells are renormalised:
+
+    - 4 valid cells: standard bilinear interpolation
+    - 2 or 3 valid cells: weighted average of the valid cells
+    - 1 valid cell: the value of that cell
+    - 0 valid cells: NaN
+
+    Cells beyond the four surrounding ones are never used, and points outside
+    the grid return NaN. For 'trajectory' time filters, time is interpolated
+    linearly in the same step, with the same handling of missing values.
+
+    On unstructured meshes, 'linear' uses barycentric weights within the
+    enclosing triangle of a Delaunay triangulation of the mesh nodes; points
+    outside the mesh, or with any missing node value, return NaN.
+
+    Linear interpolation has no knowledge of coastlines: valid cells on either
+    side of a land feature smaller than the grid spacing are averaged together.
+    Near the coast, interpolated values also may not represent depth-limited
+    conditions. Use a model with resolution appropriate to the location, and
+    consider excluding points where any surrounding cell is invalid.
     """
 
     nearest = "nearest"
@@ -211,7 +234,7 @@ class GeoFilter(BaseModel):
     interp: Optional[GeoFilterInterp] = Field(
         title="Interpolation method",
         default=GeoFilterInterp.linear,
-        description="Interpolation method to use for feature filters",
+        description="Interpolation method to use for feature filters. 'linear' is bilinear on regular grids, skipping cells without valid values (see GeoFilterInterp)",
     )
     resolution: Optional[float] = Field(
         title="Maximum spatial resolution of data",
